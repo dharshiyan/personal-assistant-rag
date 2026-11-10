@@ -1,0 +1,58 @@
+data/tasks.db
+data/tasks.db-shm
+data/tasks.db-wal
+
+
+
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Testing and development caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# SQLite databases - local user data
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+
+# Generated RAG indexes and processed data
+data/indexes/
+data/processed/
+data/documents/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+
+# IDE and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Generated project structure listing
+/structure.txt
+
+# Separate backup folder - keep locally, exclude from GitHub
+PersonalAssistant_Stage_8_2/
