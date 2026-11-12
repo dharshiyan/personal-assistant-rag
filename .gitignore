@@ -56,3 +56,7 @@ Thumbs.db
 
 # Separate backup folder - keep locally, exclude from GitHub
 PersonalAssistant_Stage_8_2/
+
+# Exclude local data and backups
+/data/
+*old*

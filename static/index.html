@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#ffffff">
+    <title>PersonalAssistant</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-top">
+                <a class="brand" href="/ui" aria-label="PersonalAssistant home">
+                    <span class="brand-mark">✳</span>
+                    <span class="brand-copy">
+                        <strong>PersonalAssistant</strong>
+                        <small>AI Workspace</small>
+                    </span>
+                </a>
+                <button class="icon-button sidebar-close" id="sidebar-close" type="button" aria-label="Close sidebar">×</button>
+            </div>
+
+            <button id="new-chat" class="new-chat" type="button">
+                <span class="new-chat-icon">＋</span>
+                <span>New conversation</span>
+                <kbd>⌘ K</kbd>
+            </button>
+
+            <nav class="workspace-nav" aria-label="Workspace">
+                <p class="nav-heading">WORKSPACE</p>
+                <button class="nav-item active" data-panel="chat" type="button">
+                    <span class="nav-icon">◫</span><span>Chat</span>
+                </button>
+                <button class="nav-item" data-panel="memory" type="button">
+                    <span class="nav-icon">◇</span><span>Personal memory</span>
+                </button>
+                <button class="nav-item" data-panel="tasks" type="button">
+                    <span class="nav-icon">✓</span><span>Tasks</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-divider"></div>
+            <div class="history-heading">
+                <span class="nav-heading">RECENT</span>
+            </div>
+            <div class="history-list" id="history-list">
+                <p class="history-empty">Your recent conversations will appear here.</p>
+            </div>
+
+            <div class="sidebar-bottom">
+                <div class="local-status"><span class="status-dot"></span><span>Local assistant</span><span class="status-label">Ready</span></div>
+                <div class="profile-row">
+                    <div class="profile-avatar">PA</div>
+                    <div class="profile-copy"><strong>Personal workspace</strong><small>Local environment</small></div>
+                    <span class="profile-menu">•••</span>
+                </div>
+            </div>
+        </aside>
+
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+        <main class="main-area">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="icon-button mobile-menu" id="mobile-menu" type="button" aria-label="Open sidebar">☰</button>
+                    <div class="breadcrumb"><span>Workspace</span><span class="breadcrumb-separator">/</span><strong id="page-title">Chat</strong></div>
+                </div>
+                <div class="topbar-actions">
+                    <div class="backend-pill"><span class="status-dot"></span><span>Backend connected</span></div>
+                    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch theme">
+                        <span class="theme-icon" aria-hidden="true">☾</span>
+                        <span class="theme-label">Dark mode</span>
+                    </button>
+                </div>
+            </header>
+
+            <section id="chat-panel" class="panel active">
+                <div class="chat-scroll" id="messages" aria-live="polite">
+                    <div class="welcome" id="welcome">
+                        <div class="welcome-badge"><span class="welcome-sparkle">✳</span> YOUR PERSONAL AI</div>
+                        <h1>What can I help you<br><span>with today?</span></h1>
+                        <p>Ask questions, explore your knowledge base, or get help organizing your work.</p>
+                        <div class="suggestion-grid">
+                            <button class="suggestion-card" data-query="Hello" type="button">
+                                <span class="suggestion-icon violet">✳</span>
+                                <span><strong>Start a conversation</strong><small>Say hello to your assistant</small></span>
+                                <span class="suggestion-arrow">↗</span>
+                            </button>
+                            <button class="suggestion-card" data-query="What is machine learning?" type="button">
+                                <span class="suggestion-icon blue">⌕</span>
+                                <span><strong>Explore your knowledge</strong><small>Ask a question from your documents</small></span>
+                                <span class="suggestion-arrow">↗</span>
+                            </button>
+                            <button class="suggestion-card" data-query="Help me manage my tasks" type="button">
+                                <span class="suggestion-icon green">✓</span>
+                                <span><strong>Organize your day</strong><small>Get help with your tasks</small></span>
+                                <span class="suggestion-arrow">↗</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="composer-area">
+                    <form id="chat-form" class="composer">
+                        <textarea id="message-input" placeholder="Message PersonalAssistant..." rows="1" maxlength="5000" required aria-label="Message your assistant"></textarea>
+                        <div class="composer-bottom">
+                            <span class="composer-note"><span class="composer-sparkle">✳</span> Answers are generated using your local assistant</span>
+                            <div class="composer-controls">
+                                <span class="keyboard-hint">Enter to send</span>
+                                <button id="send-button" class="send-button" type="submit" aria-label="Send message"><span>↑</span></button>
+                            </div>
+                        </div>
+                    </form>
+                    <p class="disclaimer">PersonalAssistant can make mistakes. Verify important information.</p>
+                </div>
+            </section>
+
+            <section id="memory-panel" class="panel placeholder-panel">
+                <div class="placeholder-card">
+                    <div class="placeholder-icon">◇</div>
+                    <span class="eyebrow">WORKSPACE</span>
+                    <h2>Personal memory</h2>
+                    <p>Your personal memory tools are part of the backend. The memory interface can be connected during the next integration step.</p>
+                </div>
+            </section>
+
+            <section id="tasks-panel" class="panel placeholder-panel">
+                <div class="placeholder-card">
+                    <div class="placeholder-icon">✓</div>
+                    <span class="eyebrow">WORKSPACE</span>
+                    <h2>Task management</h2>
+                    <p>Your task management tools are part of the backend. The task interface can be connected during the next integration step.</p>
+                </div>
+            </section>
+        </main>
+    </div>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
