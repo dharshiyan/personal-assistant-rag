@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from app.api_old import app, assistant
+from app.api import app, assistant
 
 
 class TestPersonalAssistantAPI(unittest.TestCase):
@@ -109,6 +109,41 @@ class TestPersonalAssistantAPI(unittest.TestCase):
         )
 
         self.assertEqual(response.status_code, 422)
+
+
+    def test_chat_persists_conversation_turn_exactly_once(self):
+        expected = {
+            "status": "success",
+            "answer": "Artificial intelligence enables machines to perform intelligent tasks.",
+            "has_answer": True,
+        }
+        query = "What is artificial intelligence?"
+
+        with patch.object(
+            assistant,
+            "_process_query",
+            return_value=expected,
+        ) as mock_internal, patch.object(
+            assistant.conversation_context,
+            "add_turn",
+        ) as mock_add_turn:
+
+            response = self.client.post(
+                "/chat",
+                json={"query": query},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), expected)
+
+        # Internal pipeline executes once.
+        mock_internal.assert_called_once_with(query)
+
+        # Conversation turn is persisted exactly once.
+        mock_add_turn.assert_called_once_with(
+            query,
+            expected["answer"],
+        )
 
 
 if __name__ == "__main__":

@@ -172,5 +172,115 @@ class TestContextSelector(unittest.TestCase):
             ContextSelector(duplicate_threshold=-0.1)
 
 
+    def test_rejects_invalid_retrieval_result(self):
+        with self.assertRaises(TypeError):
+            self.selector.select(
+                "machine learning",
+                [object()]
+            )
+
+    def test_rejects_non_finite_retrieval_scores(self):
+        import math
+
+        invalid_scores = [
+            float("nan"),
+            float("inf"),
+            float("-inf")
+        ]
+
+        for score in invalid_scores:
+            with self.subTest(score=score):
+                result = make_result(
+                    "c1",
+                    "Machine learning is a subset of artificial intelligence.",
+                    score=score
+                )
+
+                with self.assertRaises((TypeError, ValueError)):
+                    self.selector.select("machine learning", [result])
+
+    def test_rejects_negative_retrieval_scores(self):
+        result = make_result(
+            "c1",
+            "Machine learning is a subset of artificial intelligence.",
+            score=-0.01
+        )
+
+        with self.assertRaises(ValueError):
+            self.selector.select("machine learning", [result])
+
+    def test_rejects_empty_chunk_text(self):
+        result = make_result("c1", "   ")
+
+        selected = self.selector.select(
+            "machine learning",
+            [result]
+        )
+
+        self.assertEqual(selected.chunks, [])
+        self.assertEqual(selected.rejected_count, 1)
+
+    def test_rejected_count_for_irrelevant_chunks(self):
+        results = [
+            make_result(
+                "c1",
+                "Cooking requires ingredients and preparation.",
+                score=0.005,
+                tfidf_score=0.01,
+                bm25_score=0.01
+            )
+        ]
+
+        selected = self.selector.select(
+            "machine learning",
+            results
+        )
+
+        self.assertEqual(selected.chunks, [])
+        self.assertEqual(selected.rejected_count, 1)
+
+    def test_rejects_near_duplicate_chunks_by_overlap(self):
+        selector = ContextSelector()
+
+        text_a = (
+            "machine learning algorithms analyze training data "
+            "using statistical models to identify useful patterns "
+            "and improve prediction accuracy"
+        )
+
+        text_b = (
+            "machine learning algorithms analyze training data "
+            "using statistical models to identify useful patterns "
+            "and improve prediction accuracy across applications "
+            "including classification and regression"
+        )
+
+        self.assertGreater(
+            selector._overlap_similarity(text_a, text_b),
+            0.90
+        )
+
+        self.assertTrue(
+            selector._is_duplicate(text_a, text_b)
+        )
+
+
+    def test_does_not_reject_chunks_with_insufficient_token_overlap(self):
+        selector = ContextSelector()
+
+        text_a = (
+            "machine learning algorithms analyze training data "
+            "using statistical models for prediction"
+        )
+
+        text_b = (
+            "machine learning algorithms analyze training data "
+            "using neural networks for image recognition"
+        )
+
+        self.assertFalse(
+            selector._is_duplicate(text_a, text_b)
+        )
+
 if __name__ == "__main__":
     unittest.main()

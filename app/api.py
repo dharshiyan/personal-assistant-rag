@@ -75,28 +75,6 @@ class TaskRequest(BaseModel):
         return value
 
 
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
-
-def _persist_chat_turn_if_missing(query: str, result: dict[str, Any]) -> None:
-    """Persist every successful chat turn without duplicating RAG turns.
-
-    The pipeline already persists successful GENERAL_RAG turns. Other routes
-    (greetings, tasks, personal memory, utilities) may not, so this helper
-    checks the latest stored turn before inserting.
-    """
-    answer = result.get("answer")
-    if not isinstance(answer, str) or not answer.strip():
-        return
-
-    history = assistant.conversation_context.get_conversation_history()
-    if history:
-        latest = history[-1]
-        if latest.query == query and latest.answer == answer:
-            return
-
-    assistant.conversation_context.add_turn(query, answer)
 
 
 # ---------------------------------------------------------------------------
@@ -126,7 +104,6 @@ def frontend():
 def chat(request: ChatRequest) -> dict[str, Any]:
     try:
         result = assistant.process_query(request.query)
-        _persist_chat_turn_if_missing(request.query, result)
         return result
     except FileNotFoundError as exc:
         raise HTTPException(

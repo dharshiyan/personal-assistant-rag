@@ -1,0 +1,131 @@
+
+{
+  "cases": [
+    {
+      "id": "R001",
+      "query": "What is artificial intelligence?",
+      "expected_keywords": ["artificial intelligence"],
+      "category": "definition",
+      "expect_retrieval": true
+    },
+    {
+      "id": "R002",
+      "query": "What is AI?",
+      "expected_keywords": ["artificial intelligence"],
+      "category": "abbreviation",
+      "expect_retrieval": true
+    },
+    {
+      "id": "R003",
+      "query": "Explain machine learning",
+      "expected_keywords": ["machine learning"],
+      "category": "definition",
+      "expect_retrieval": true
+    },
+    {
+      "id": "R004",
+      "query": "Explain ML",
+      "expected_keywords": ["machine learning"],
+      "category": "abbreviation",
+      "expect_retrieval": true
+    },
+    {
+      "id": "R005",
+      "query": "What is deep learning?",
+      "expected_keywords": ["deep learning"],
+      "category": "definition",
+      "expect_retrieval": true
+    },
+    {
+      "id": "R006",
+      "query": "Explain NLP",
+      "expected_keywords": ["natural language processing"],
+      "category": "abbreviation",
+      "expect_retrieval": true
+    },
+    {
+      "id": "R007",
+      "query": "What is a convolutional neural network?",
+      "expected_keywords": ["convolutional neural network"],
+      "category": "definition",
+      "expect_retrieval": true
+    },
+    {
+      "id": "R008",
+      "query": "Explain CNN",
+      "expected_keywords": ["convolutional neural network"],
+      "category": "abbreviation",
+      "expect_retrieval": true
+    },
+    {
+      "id": "R009",
+      "query": "What is exploratory data analysis?",
+      "expected_keywords": ["exploratory data analysis"],
+      "category": "definition",
+      "expect_retrieval": true
+    },
+    {
+      "id": "R010",
+      "query": "Explain EDA",
+      "expected_keywords": ["exploratory data analysis"],
+      "category": "abbreviation",
+      "expect_retrieval": true
+    },
+    {
+      "id": "R011",
+      "query": "Can you tell me about machine learning?",
+      "expected_keywords": ["machine learning"],
+      "category": "natural_language",
+      "expect_retrieval": true
+    },
+    {
+      "id": "R012",
+      "query": "How does artificial intelligence work?",
+      "expected_keywords": ["artificial intelligence"],
+      "category": "natural_language",
+      "expect_retrieval": true
+    },
+    {
+      "id": "R013",
+      "query": "Explain the relationship between AI and ML",
+      "expected_keywords": ["artificial intelligence", "machine learning"],
+      "category": "multi_concept",
+      "expect_retrieval": true
+    },
+    {
+      "id": "R014",
+      "query": "How are AI, ML and deep learning related?",
+      "expected_keywords": ["artificial intelligence", "machine learning", "deep learning"],
+      "category": "multi_concept",
+      "expect_retrieval": true
+    },
+    {
+      "id": "R015",
+      "query": "What is the capital of Japan?",
+      "expected_keywords": [],
+      "category": "irrelevant",
+      "expect_retrieval": false
+    },
+    {
+      "id": "R016",
+      "query": "Who won the football world cup?",
+      "expected_keywords": [],
+      "category": "irrelevant",
+      "expect_retrieval": false
+    },
+    {
+      "id": "R017",
+      "query": "Explain quantum computing algorithms",
+      "expected_keywords": [],
+      "category": "out_of_knowledge_base",
+      "expect_retrieval": false
+    },
+    {
+      "id": "R018",
+      "query": "Explain the latest stock market performance",
+      "expected_keywords": [],
+      "category": "out_of_knowledge_base",
+      "expect_retrieval": false
+    }
+  ]
+}

@@ -146,5 +146,119 @@ class TestSourceAttributor(unittest.TestCase):
             )
 
 
+
+    def test_source_field_fallback(self):
+        candidate = SentenceCandidate(
+            text="Machine Learning is a subset of Artificial Intelligence.",
+            score=1.0,
+            query_coverage=1.0,
+            chunk_id="chunk_source",
+            metadata={"source": "knowledge.pdf"}
+        )
+
+        sources = self.attributor.attribute(
+            self.answer,
+            [candidate]
+        )
+
+        self.assertEqual(sources[0].filename, "knowledge.pdf")
+
+    def test_unknown_source_fallback(self):
+        candidate = SentenceCandidate(
+            text="Machine Learning is a subset of Artificial Intelligence.",
+            score=1.0,
+            query_coverage=1.0,
+            chunk_id="chunk_unknown",
+            metadata={}
+        )
+
+        sources = self.attributor.attribute(
+            self.answer,
+            [candidate]
+        )
+
+        self.assertEqual(sources[0].filename, "Unknown source")
+
+    def test_invalid_chunk_id(self):
+        candidate = SentenceCandidate(
+            text="Machine Learning is a subset of Artificial Intelligence.",
+            score=1.0,
+            query_coverage=1.0,
+            chunk_id=" ",
+            metadata={"filename": "sample.txt"}
+        )
+
+        with self.assertRaises(ValueError):
+            self.attributor.attribute(
+                self.answer,
+                [candidate]
+            )
+
+    def test_invalid_metadata_type(self):
+        candidate = SentenceCandidate(
+            text="Machine Learning is a subset of Artificial Intelligence.",
+            score=1.0,
+            query_coverage=1.0,
+            chunk_id="chunk_invalid",
+            metadata=None
+        )
+
+        with self.assertRaises(TypeError):
+            self.attributor.attribute(
+                self.answer,
+                [candidate]
+            )
+
+    def test_invalid_filename_type(self):
+        candidate = SentenceCandidate(
+            text="Machine Learning is a subset of Artificial Intelligence.",
+            score=1.0,
+            query_coverage=1.0,
+            chunk_id="chunk_invalid",
+            metadata={"filename": 123}
+        )
+
+        with self.assertRaises(TypeError):
+            self.attributor.attribute(
+                self.answer,
+                [candidate]
+            )
+
+    def test_invalid_answer_sentence_type(self):
+        answer = AnswerResult(
+            query="What is machine learning?",
+            answer="Invalid answer",
+            sentences=[123],
+            has_answer=True
+        )
+
+        with self.assertRaises(TypeError):
+            self.attributor.attribute(
+                answer,
+                self.candidates
+            )
+
+    def test_duplicate_chunk_id_is_attributed_once(self):
+        duplicate = SentenceCandidate(
+            text="It allows computers to learn patterns from data.",
+            score=0.90,
+            query_coverage=1.0,
+            chunk_id="chunk_001",
+            metadata={"filename": "duplicate.txt"}
+        )
+
+        sources = self.attributor.attribute(
+            self.answer,
+            self.candidates + [duplicate]
+        )
+
+        chunk_ids = [source.chunk_id for source in sources]
+
+        self.assertEqual(
+            chunk_ids.count("chunk_001"),
+            1
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

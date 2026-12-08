@@ -24,24 +24,64 @@ class PersonalInfoHandler:
     }
 
     QUESTION_PATTERNS = {
-        "name": (r"\bname\b", r"\bwho am i\b"),
+        "name": (
+            r"\bname\b",
+            r"\bwho am i\b",
+            r"\bwhat am i called\b",
+        ),
         "college": (
-            r"\bcollege\b", r"\buniversity\b", r"\binstitute\b",
-            r"\bwhere do i study\b", r"\bwhere am i studying\b",
+            r"\bcollege\b",
+            r"\buniversity\b",
+            r"\binstitute\b",
+            r"\bwhere do i study\b",
+            r"\bwhere am i studying\b",
+            r"\bwhich college do i attend\b",
+            r"\bwhere do i attend\b",
         ),
-        "degree": (r"\bdegree\b", r"\bcourse\b", r"\bwhat am i studying\b"),
-        "department": (r"\bdepartment\b", r"\bmajor\b", r"\bbranch\b"),
+        "degree": (
+            r"\bdegree\b",
+            r"\bcourse\b",
+            r"\bwhat am i studying\b",
+            r"\bwhat do i study\b",
+        ),
+        "department": (
+            r"\bdepartment\b",
+            r"\bmajor\b",
+            r"\bbranch\b",
+        ),
         "skills": (
-            r"\bskills?\b", r"\bprogramming languages?\b",
-            r"\bwhat languages do i know\b", r"\bwhat do i know\b",
+            r"\bskills?\b",
+            r"\bprogramming languages?\b",
+            r"\btechnologies\b",
+            r"\bwhat languages do i know\b",
+            r"\bwhat do i know\b",
+            r"\bwhat can i do\b",
         ),
-        "interests": (r"\binterests?\b", r"\bhobbies\b"),
-        "location": (r"\bwhere do i live\b", r"\bmy location\b"),
+        "interests": (
+            r"\binterests?\b",
+            r"\bhobbies\b",
+            r"\bwhat do i like doing\b",
+            r"\bwhat am i interested in\b",
+        ),
+        "location": (
+            r"\bwhere do i live\b",
+            r"\bmy location\b",
+            r"\bmy city\b",
+        ),
     }
 
     # Deliberately narrow capture patterns: no generic "my X is Y" extraction.
     CAPTURE_PATTERNS = (
-        ("name", re.compile(r"^\s*my name is\s+(.+?)\s*[.!?]*$", re.I)),
+        (
+            "name",
+            re.compile(
+                (
+                    r"^\s*(?:(?:please\s+)?(?:update|change|set)\s+)?"
+                    r"my name(?:\s+(?:is|to))?\s+(.+?)\s*[.!?]*$"
+                ),
+                re.I,
+            ),
+        ),
         ("college", re.compile(
             r"^\s*my (?:college|university|institute) is\s+(.+?)\s*[.!?]*$", re.I
         )),
@@ -89,19 +129,42 @@ class PersonalInfoHandler:
                 return field
         return None
 
+    def _is_retrieve_all(self, query: str) -> bool:
+        patterns = (
+            r"\b(show|list|display|get|retrieve)\s+"
+            r"(all|everything)\s+(my\s+)?"
+            r"(personal\s+)?(details|information|data|facts|profile)\b",
+            r"\bwho\s+am\s+i\b",
+            r"\b(all|everything)\s+about\s+me\b",
+            r"\bwhat do you know about me\b",
+            r"\bwhat do you remember about me\b",
+            r"\btell me everything about myself\b",
+            r"\btell me about myself\b",
+            r"\bmy personal information\b",
+            r"\bmy saved details\b",
+            r"\bmy saved information\b",
+            r"\bmy profile\b",
+            r"\bshow my details\b",
+            r"\blist my details\b",
+        )
+
+        return any(re.search(pattern, query, re.I) for pattern in patterns)
+
     def _profile_response(self) -> str:
         facts = self.memory.list_facts()
-        if not facts:
-            return (
-                "I don't have any personal information stored yet. "
-                "You can tell me facts explicitly, for example: "
-                "'My name is Alex' or 'My college is ABC Institute'."
-            )
 
-        lines = ["Here is the personal information you have shared with me:"]
+        if not facts:
+            return "You don't have any saved personal details yet."
+
+        lines = ["Your saved personal details:"]
+
         for key, value in facts.items():
-            label = self.FIELD_LABELS.get(key, key.replace("_", " "))
+            label = self.FIELD_LABELS.get(
+                key,
+                key.replace("_", " ").capitalize()
+            )
             lines.append(f"- {label.capitalize()}: {value}")
+
         return "\n".join(lines)
 
     def process(self, query: str) -> dict:
@@ -115,25 +178,37 @@ class PersonalInfoHandler:
             field, value = captured
             self.memory.set_fact(field, value)
             label = self.FIELD_LABELS[field]
+
+            is_update = bool(
+                re.match(
+                    r"^\s*(?:please\s+)?(?:update|change|set)\b",
+                    query,
+                    re.I,
+                )
+            )
+
+            answer = (
+                f"I've updated your {label} to {value}."
+                if is_update
+                else f"I've saved that your {label} is {value}."
+            )
+
             return {
                 "status": "success",
                 "operation": "stored",
                 "field": field,
-                "answer": f"I've saved that your {label} is {value}.",
+                "answer": answer,
                 "has_answer": True,
             }
 
         normalized = query.strip().lower()
-        if (
-            re.search(r"\b(who am i|tell me about myself|what do you know about me|"
-                      r"my personal information|my profile)\b", normalized)
-        ):
+        if self._is_retrieve_all(normalized):
             return {
                 "status": "success",
-                "operation": "profile",
+                "operation": "retrieve_all",
                 "field": None,
                 "answer": self._profile_response(),
-                "has_answer": True,
+                "has_answer": bool(self.memory.list_facts()),
             }
 
         field = self._requested_field(normalized)
@@ -155,7 +230,7 @@ class PersonalInfoHandler:
             label = self.FIELD_LABELS[field]
             return {
                 "status": "not_found",
-                "operation": "retrieve",
+                "operation": "retrieve_specific",
                 "field": field,
                 "answer": f"I don't have your {label} stored yet. You can tell me explicitly.",
                 "has_answer": False,
@@ -164,7 +239,7 @@ class PersonalInfoHandler:
         label = self.FIELD_LABELS[field]
         return {
             "status": "success",
-            "operation": "retrieved",
+            "operation": "retrieve_specific",
             "field": field,
             "answer": f"Your {label} is {value}.",
             "has_answer": True,
