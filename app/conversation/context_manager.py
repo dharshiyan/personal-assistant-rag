@@ -249,8 +249,8 @@ class ConversationContextManager:
         """Return the most recently identified topic."""
 
         return self.current_topic
-    
-    
+
+
     def create_conversation(self) -> str:
         """Create a new conversation and make it active."""
 
@@ -393,6 +393,20 @@ class ConversationContextManager:
             parameters = (target_id,)
 
         with self._connect() as connection:
+            conversation = connection.execute(
+                """
+                SELECT conversation_id
+                FROM conversations
+                WHERE conversation_id = ?
+                """,
+                (target_id,),
+            ).fetchone()
+
+            if conversation is None:
+                raise KeyError(
+                    f"Conversation not found: {target_id}"
+                )
+
             rows = connection.execute(
                 query,
                 parameters,

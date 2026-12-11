@@ -138,6 +138,18 @@ class TestPersonalAssistantPipeline(unittest.TestCase):
         self.context_selector.select.assert_called_once()
         self.answer_pipeline.generate.assert_called_once()
 
+
+    def test_missing_index_raises_file_not_found(self):
+        assistant = PersonalAssistantPipeline(
+            index_path="data/nonexistent_test_index.joblib",
+        )
+
+        with self.assertRaises(FileNotFoundError):
+            assistant.process_query(
+                "What is machine learning?"
+            )
+
+
     def test_empty_query(self):
         with self.assertRaises(ValueError):
             self.assistant.process_query("")

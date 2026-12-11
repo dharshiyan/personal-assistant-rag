@@ -41,37 +41,61 @@ class FakeContextSelector:
         )
 
 
+
 class FakeAnswerPipeline:
+    def __init__(self, has_answer=True):
+        self.has_answer = has_answer
+
     def generate(self, query, context):
-        answer = AnswerResult(
-            query=query,
-            answer=(
-                "Machine learning is a branch of artificial intelligence."
-            ),
-            sentences=[
-                "Machine learning is a branch of artificial intelligence."
-            ],
-            has_answer=True,
-        )
+        if self.has_answer:
+            answer = AnswerResult(
+                query=query,
+                answer=(
+                    "Machine learning is a branch of artificial intelligence."
+                ),
+                sentences=[
+                    "Machine learning is a branch of artificial intelligence."
+                ],
+                has_answer=True,
+            )
 
-        confidence = ConfidenceResult(
-            confidence_score=0.93,
-            is_confident=True,
-            reason="Sufficient supporting evidence.",
-        )
+            confidence = ConfidenceResult(
+                confidence_score=0.93,
+                is_confident=True,
+                reason="Sufficient supporting evidence.",
+            )
 
-        source = SourceAttribution(
-            chunk_id="e2e-chunk-001",
-            filename="sample.txt",
-            metadata={"filename": "sample.txt"},
-        )
+            sources = [
+                SourceAttribution(
+                    chunk_id="e2e-chunk-001",
+                    filename="sample.txt",
+                    metadata={"filename": "sample.txt"},
+                )
+            ]
+
+        else:
+            answer = AnswerResult(
+                query=query,
+                answer="I couldn't find enough relevant information.",
+                sentences=[],
+                has_answer=False,
+            )
+
+            confidence = ConfidenceResult(
+                confidence_score=0.0,
+                is_confident=False,
+                reason="Insufficient supporting evidence.",
+            )
+
+            sources = []
 
         return AnswerPipelineResult(
             answer_result=answer,
             confidence_result=confidence,
-            sources=[source],
+            sources=sources,
             candidates=[],
         )
+
 
 
 class FakeKnowledgeRouter:
@@ -289,6 +313,39 @@ class TestPersonalAssistantEndToEnd(unittest.TestCase):
 
         self.assertEqual(len(history), 1)
         self.assertEqual(history[0].query, "xyz abc")
+
+    # E2E-08: RAG evidence fallback response contract
+
+    def test_rag_evidence_fallback_response(self):
+        assistant = self.create_assistant(
+            router=FakeKnowledgeRouter()
+        )
+        assistant.answer_pipeline = FakeAnswerPipeline(
+            has_answer=False
+        )
+
+        result = assistant.process_query(
+            "Explain quantum computing"
+        )
+
+        self.assertEqual(result["status"], "success")
+        self.assertFalse(result["has_answer"])
+        self.assertEqual(
+            result["answer"],
+            "I couldn't find enough relevant information.",
+        )
+        self.assertEqual(result["sources"], [])
+        self.assertEqual(
+            result["confidence"]["confidence_score"], 0.0
+        )
+        self.assertFalse(
+            result["confidence"]["is_confident"]
+        )
+
+        history = assistant.conversation_context.get_history()
+        self.assertEqual(len(history), 1)
+
+
 
     # E2E-07: Restart and restore conversation
 
