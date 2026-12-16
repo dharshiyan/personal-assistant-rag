@@ -363,4 +363,4 @@ Further improvements can focus on retrieval quality at larger dataset sizes, add
 
 ## License
 
-MIT License — to be added when the repository license is finalized.
+MIT License
