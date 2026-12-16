@@ -19,7 +19,7 @@ from app.conversation.reference_resolver import ReferenceResolver
 
 from app.handlers.personal_info_handler import PersonalInfoHandler
 from app.memory.personal_memory import PersonalMemory
-from app.actions.task_store import TaskStore
+
 from app.handlers.action_handler import ActionHandler
 
 class PersonalAssistantPipeline:
@@ -30,12 +30,7 @@ class PersonalAssistantPipeline:
     }
 
     ROUTE_MESSAGES = {
-        # "PERSONAL_RAG": (
-        #     "Personal knowledge retrieval is not implemented yet."
-        # ),
-        # "ACTION_HANDLER": (
-        #     "Action handling is not implemented yet."
-        # ),
+
         "FALLBACK": (
             "I'm not sure how to handle that request. "
             "Could you rephrase it?"
@@ -114,8 +109,8 @@ class PersonalAssistantPipeline:
         )
         # Module 8.2: Action Handler
         self.action_handler = (
-            action_handler 
-            if action_handler is not None 
+            action_handler
+            if action_handler is not None
             else ActionHandler()
         )
 
@@ -140,7 +135,31 @@ class PersonalAssistantPipeline:
             "query_analysis": asdict(analysis),
         }
 
+
     def process_query(self, user_query: str) -> dict:
+        """Process a query and persist only completed responses once."""
+
+        result = self._process_query(user_query)
+
+        answer = result.get("answer")
+        status = result.get("status")
+
+        persistable_statuses = {"success", "fallback"}
+
+        if (
+            status in persistable_statuses
+            and isinstance(answer, str)
+            and answer.strip()
+        ):
+            self.conversation_context.add_turn(
+                user_query,
+                answer,
+            )
+
+        return result
+
+
+    def _process_query(self, user_query: str) -> dict:
 
         if not isinstance(user_query, str):
             raise TypeError("User query must be a string")
@@ -242,15 +261,10 @@ class PersonalAssistantPipeline:
                 ),
             })
 
-            # Save successfully answered knowledge queries
-            if pipeline_result.answer_result.has_answer:
-                self.conversation_context.add_turn(
-                    user_query,
-                    answer,
-                )
+
 
             return response
-        
+
         # Route 3: System Utility
         if route == "SYSTEM_UTILITY":
 
@@ -267,10 +281,10 @@ class PersonalAssistantPipeline:
             })
 
             return response
-        
+
         if route == "ACTION_HANDLER":
             action_result = self.action_handler.process(user_query)
-        
+
             response.update({
                 "status": action_result["status"],
                 "answer": action_result["answer"],
@@ -284,13 +298,26 @@ class PersonalAssistantPipeline:
                 "action_tasks": action_result["tasks"],
             })
             return response
-        
+
 
         # Route 4: Personal Information Handler
+
         if route == "PERSONAL_RAG":
 
             personal_result = self.personal_info_handler.process(
                 user_query
+            )
+
+            personal_operation = personal_result["operation"]
+
+            operation_mapping = {
+                "retrieve_all": "profile",
+                "retrieve_specific": "retrieved",
+            }
+
+            personal_operation = operation_mapping.get(
+                personal_operation,
+                personal_operation,
             )
 
             response.update({
@@ -301,7 +328,7 @@ class PersonalAssistantPipeline:
                 "sources": [],
                 "retrieval_count": 0,
                 "selected_context_count": 0,
-                "personal_operation": personal_result["operation"],
+                "personal_operation": personal_operation,
                 "personal_field": personal_result["field"],
             })
 

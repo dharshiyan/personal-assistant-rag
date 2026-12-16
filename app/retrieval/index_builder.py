@@ -1,8 +1,10 @@
+
 import json
 import os
 from pathlib import Path
 
 import joblib
+import numpy as np
 from rank_bm25 import BM25Okapi
 from sklearn.feature_extraction.text import TfidfVectorizer
 
@@ -18,7 +20,7 @@ class HybridIndexBuilder:
             lowercase=False,
             ngram_range=(1, 2),
             sublinear_tf=True,
-            dtype="float32"
+            dtype=np.float32
         )
 
     @staticmethod
@@ -60,6 +62,11 @@ class HybridIndexBuilder:
                         f"Missing or invalid text at line {line_number}"
                     )
 
+                if not chunk["chunk_id"].strip():
+                    raise ValueError(
+                        f"Empty chunk_id at line {line_number}"
+                    )
+
                 if not chunk["text"].strip():
                     continue
 
@@ -83,6 +90,8 @@ class HybridIndexBuilder:
 
         chunks = self.load_chunks(chunks_path)
 
+        # Headings are already preserved in chunk text.
+        # Index the complete text without changing answer content.
         texts = [chunk["text"] for chunk in chunks]
 
         tokenized_corpus = [
@@ -135,7 +144,9 @@ class HybridIndexBuilder:
 
         return {
             "total_chunks_indexed": len(chunks),
-            "tfidf_features": len(self.vectorizer.get_feature_names_out()),
+            "tfidf_features": len(
+                self.vectorizer.get_feature_names_out()
+            ),
             "index_path": str(index_path.resolve())
         }
 

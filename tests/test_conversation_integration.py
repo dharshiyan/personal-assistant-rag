@@ -282,5 +282,128 @@ class TestPipelineConversationPersistence(unittest.TestCase):
         )
 
 
+class TestMultiConversationIntegration(unittest.TestCase):
+
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.db_path = str(
+            Path(self.temp_dir.name) / "conversations.db"
+        )
+        self.context = ConversationContextManager(
+            db_path=self.db_path,
+            conversation_id="default",
+        )
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def test_conversations_keep_separate_histories(self):
+        self.context.add_turn(
+            "What is machine learning?",
+            "Machine learning is a field of AI.",
+        )
+
+        first_id = self.context.conversation_id
+
+        second_id = self.context.create_conversation()
+
+        self.context.add_turn(
+            "What is deep learning?",
+            "Deep learning uses neural networks.",
+        )
+
+        second_history = self.context.get_history()
+
+        self.assertEqual(len(second_history), 1)
+        self.assertEqual(
+            second_history[0].query,
+            "What is deep learning?",
+        )
+
+        self.context.switch_conversation(first_id)
+
+        first_history = self.context.get_history()
+
+        self.assertEqual(len(first_history), 1)
+        self.assertEqual(
+            first_history[0].query,
+            "What is machine learning?",
+        )
+
+        self.context.switch_conversation(second_id)
+
+        self.assertEqual(
+            self.context.get_current_topic(),
+            "deep learning",
+        )
+
+    def test_switching_restores_conversation_topic_and_history(self):
+        self.context.add_turn(
+            "What is machine learning?",
+            "Machine learning is a field of AI.",
+        )
+
+        first_id = self.context.conversation_id
+
+        second_id = self.context.create_conversation()
+
+        self.context.add_turn(
+            "What is computer vision?",
+            "Computer vision interprets visual information.",
+        )
+
+        self.context.switch_conversation(first_id)
+
+        self.assertEqual(
+            self.context.get_current_topic(),
+            "machine learning",
+        )
+        self.assertEqual(len(self.context.get_history()), 1)
+
+        self.context.switch_conversation(second_id)
+
+        self.assertEqual(
+            self.context.get_current_topic(),
+            "computer vision",
+        )
+        self.assertEqual(len(self.context.get_history()), 1)
+
+    def test_deleting_conversation_preserves_other_conversation(self):
+        self.context.add_turn(
+            "What is machine learning?",
+            "Machine learning is a field of AI.",
+        )
+
+        first_id = self.context.conversation_id
+
+        second_id = self.context.create_conversation()
+
+        self.context.add_turn(
+            "What is deep learning?",
+            "Deep learning uses neural networks.",
+        )
+
+        self.context.delete_conversation(first_id)
+
+        remaining_conversations = self.context.list_conversations()
+
+        remaining_ids = {
+            conversation["conversation_id"]
+            for conversation in remaining_conversations
+        }
+
+        self.assertNotIn(first_id, remaining_ids)
+        self.assertIn(second_id, remaining_ids)
+
+        self.context.switch_conversation(second_id)
+
+        history = self.context.get_history()
+
+        self.assertEqual(len(history), 1)
+        self.assertEqual(
+            history[0].query,
+            "What is deep learning?",
+        )
+
 if __name__ == "__main__":
     unittest.main()

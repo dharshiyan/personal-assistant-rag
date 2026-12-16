@@ -11,6 +11,10 @@ from app.knowledge_base.text_cleaner import clean_document_text
 from app.knowledge_base.chunker import TextChunker
 from app.knowledge_base.models import DocumentChunk
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 
 class DocumentIngestionPipeline:
 
@@ -138,6 +142,11 @@ class DocumentIngestionPipeline:
                 )
 
             except Exception as error:
+
+                logger.exception(
+                    "Failed to process document: %s",
+                    file_path.name,
+                )
 
                 failed_files.append({
                     "filename": file_path.name,

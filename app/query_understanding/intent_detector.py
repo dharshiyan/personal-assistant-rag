@@ -85,6 +85,33 @@ class IntentDetector:
                 r"^\s*i know\b",
                 r"^\s*(my interests are|i am interested in|i'm interested in)\b",
                 r"^\s*my (city|location) is\b",
+
+                r"^\s*(?:please\s+)?(?:update|change|set)\s+my name(?:\s+(?:is|to))?\s+\S",
+
+               # Retrieve all personal information
+                r"\bshow all my\b",
+                r"\blist all my\b",
+                r"\bdisplay all my\b",
+                r"\bget all my\b",
+                r"\bretrieve all my\b",
+                r"\ball my personal details\b",
+                r"\ball my saved information\b",
+                r"\beverything about me\b",
+                r"\bwhat do you remember about me\b",
+                r"\bmy saved details\b",
+                r"\bmy saved information\b",
+                r"\bshow my details\b",
+                r"\blist my details\b",
+
+                # Flexible specific personal information questions
+                r"\bshow my\b",
+                r"\btell me my\b",
+                r"\bget my\b",
+                r"\bretrieve my\b",
+                r"\bwhich .+ do i\b",
+                r"\bwhat .+ do i have\b",
+                r"\bwhat .+ do i know\b",
+                r"\bwhat do i like\b",  
             ],
 
             "TIME_QUERY": [

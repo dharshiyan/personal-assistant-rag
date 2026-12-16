@@ -46,3 +46,4 @@ typing-extensions==4.16.0
 typing-inspection==0.4.4
 tzdata==2026.6
 uvicorn==0.54.0
+httpx2>=2.0.0

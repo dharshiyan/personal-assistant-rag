@@ -25,7 +25,7 @@ class PersonalMemory:
             connection.execute("PRAGMA busy_timeout = 10000")
             yield connection
             connection.commit()
-        except BaseException:
+        except Exception:
             connection.rollback()
             raise
         finally:

@@ -257,7 +257,7 @@
 
             const data = await apiRequest(API_URL, {
                 method: "POST",
-                body: JSON.stringify({ query })
+                body: JSON.stringify({ query, conversation_id: activeConversationId })
             });
 
             removeTyping();

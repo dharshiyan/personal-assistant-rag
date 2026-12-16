@@ -1,8 +1,10 @@
+
 from dataclasses import dataclass
 from pathlib import Path
 
 import joblib
 
+from app.preprocessing.query_normalizer import normalize_query
 from app.retrieval.text_tokenizer import tokenize_text
 
 
@@ -56,12 +58,16 @@ class HybridRetriever:
         if top_k <= 0:
             raise ValueError("top_k must be greater than zero")
 
-        query_tokens = tokenize_text(query)
+        normalized_query = normalize_query(query)
+
+        query_tokens = tokenize_text(normalized_query)
 
         if not query_tokens:
             return []
 
-        query_vector = self.vectorizer.transform([query])
+        query_vector = self.vectorizer.transform(
+            [normalized_query]
+        )
 
         tfidf_scores = (
             self.tfidf_matrix @ query_vector.T
@@ -69,13 +75,11 @@ class HybridRetriever:
 
         bm25_scores = self.bm25_model.get_scores(query_tokens)
 
-        # Step 1: Check whether either retrieval method found a match
         if not any(score > 0 for score in tfidf_scores) and not any(
             score != 0 for score in bm25_scores
         ):
             return []
 
-        # Step 2: Identify matching chunks
         candidate_indices = [
             index
             for index in range(len(self.chunks))
@@ -85,31 +89,30 @@ class HybridRetriever:
         if not candidate_indices:
             return []
 
-        # Step 3: Rank matching chunks using TF-IDF
         tfidf_ranking = sorted(
             candidate_indices,
-            key=lambda index: (-float(tfidf_scores[index]), index)
+            key=lambda index: (
+                -float(tfidf_scores[index]),
+                index
+            )
         )
 
-        # Step 4: Rank matching chunks using BM25
         bm25_ranking = sorted(
             candidate_indices,
-            key=lambda index: (-float(bm25_scores[index]), index)
+            key=lambda index: (
+                -float(bm25_scores[index]),
+                index
+            )
         )
 
         rrf_scores = {}
 
-        tfidf_ranks = {}
-        bm25_ranks = {}
-
         for rank, index in enumerate(tfidf_ranking, start=1):
-            tfidf_ranks[index] = rank
             rrf_scores[index] = (
                 1 / (self.rrf_k + rank)
             )
 
         for rank, index in enumerate(bm25_ranking, start=1):
-            bm25_ranks[index] = rank
             rrf_scores[index] = (
                 rrf_scores[index]
                 + 1 / (self.rrf_k + rank)
