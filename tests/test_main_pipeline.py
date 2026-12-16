@@ -1,7 +1,10 @@
-
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import Mock
 
+from app.handlers.personal_info_handler import PersonalInfoHandler
+from app.memory.personal_memory import PersonalMemory
 from app.main import PersonalAssistantPipeline
 
 from app.answer_generation.answer_pipeline import AnswerPipelineResult
@@ -16,16 +19,23 @@ from app.retrieval.context_selector import ContextSelection
 class TestPersonalAssistantPipeline(unittest.TestCase):
 
     def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp_dir.cleanup)
+
         self.retriever = Mock()
         self.context_selector = Mock()
         self.answer_pipeline = Mock()
+
+        personal_memory = PersonalMemory(
+            Path(self.temp_dir.name) / "personal_memory.db"
+        )
 
         self.assistant = PersonalAssistantPipeline(
             retriever=self.retriever,
             context_selector=self.context_selector,
             answer_pipeline=self.answer_pipeline,
+            personal_info_handler=PersonalInfoHandler(personal_memory),
         )
-
     def test_greeting_route(self):
         result = self.assistant.process_query("Hello")
 
@@ -42,12 +52,16 @@ class TestPersonalAssistantPipeline(unittest.TestCase):
         self.assertIn("doing well", result["answer"])
 
     def test_personal_rag_implemented(self):
+        self.assistant.personal_info_handler.memory.set_fact(
+            "name", "Test User"
+        )
+
         result = self.assistant.process_query("Who am I?")
 
         self.assertEqual(result["status"], "success")
         self.assertTrue(result["has_answer"])
-        # self.assertEqual(result["route"], "PERSONAL_RAG")
         self.assertEqual(result["personal_operation"], "profile")
+        self.assertIn("Test User", result["answer"])
 
         # Personal RAG should not use the general knowledge retriever.
         self.retriever.search.assert_not_called()
