@@ -64,7 +64,7 @@ class ConversationContextManager:
 
             connection.commit()
 
-        except BaseException:
+        except Exception:
             connection.rollback()
             raise
 

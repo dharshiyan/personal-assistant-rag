@@ -6,9 +6,36 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
+from app.actions.task_store import TaskStore
+from app.handlers.action_handler import ActionHandler
+
 from app.main import PersonalAssistantPipeline
 
+from threading import RLock
 
+from app.handlers.action_handler import ActionHandler
+from app.actions.task_store import TaskStore
+
+import logging
+from pathlib import Path
+from threading import RLock
+from typing import Any, Literal
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field, field_validator
+
+from app.actions.task_store import TaskStore
+from app.handlers.action_handler import ActionHandler
+from app.main import PersonalAssistantPipeline
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+)
+
+logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 # Paths and application setup
 # ---------------------------------------------------------------------------
@@ -19,10 +46,15 @@ STATIC_DIR = BASE_DIR / "static"
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
+_conversation_lock = RLock()
+
 assistant = PersonalAssistantPipeline(
     conversation_db_path=DATA_DIR / "conversations.db",
     conversation_id="default",
     personal_memory_db_path=DATA_DIR / "personal_memory.db",
+    action_handler=ActionHandler(
+        store=TaskStore(db_path=DATA_DIR / "tasks.db")
+    ),
 )
 
 app = FastAPI(
@@ -40,6 +72,7 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 class ChatRequest(BaseModel):
     query: str = Field(min_length=1, max_length=5000)
+    conversation_id: str | None = None
 
     @field_validator("query")
     @classmethod
@@ -47,6 +80,15 @@ class ChatRequest(BaseModel):
         value = value.strip()
         if not value:
             raise ValueError("Query cannot be empty.")
+        return value
+
+    @field_validator("conversation_id")
+    @classmethod
+    def validate_conversation_id(cls, value: str | None) -> str | None:
+        if value is not None:
+            value = value.strip()
+            if not value:
+                raise ValueError("Conversation ID cannot be empty.")
         return value
 
 
@@ -103,16 +145,28 @@ def frontend():
 @app.post("/chat")
 def chat(request: ChatRequest) -> dict[str, Any]:
     try:
-        result = assistant.process_query(request.query)
-        return result
+        with _conversation_lock:
+            if request.conversation_id is not None:
+                try:
+                    assistant.conversation_context.switch_conversation(
+                        request.conversation_id
+                    )
+                except (KeyError, ValueError):
+                    raise HTTPException(
+                        status_code=404,
+                        detail="Conversation not found.",
+                    ) from None
+
+            return assistant.process_query(request.query)
+
     except FileNotFoundError as exc:
+        logger.exception("Required resource unavailable during chat processing.")
         raise HTTPException(
             status_code=503,
-            detail=f"Required local file unavailable: {exc}",
+            detail="A required local resource is unavailable.",
         ) from exc
     except (TypeError, ValueError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-
 
 # ---------------------------------------------------------------------------
 # Personal memory endpoints
@@ -198,11 +252,10 @@ def get_conversations():
 
 @app.post("/api/conversations")
 def create_conversation():
-    conversation_id = assistant.conversation_context.create_conversation()
-    # Explicitly activate the new conversation for subsequent /chat requests.
-    assistant.conversation_context.switch_conversation(conversation_id)
-    return {"status": "success", "conversation_id": conversation_id}
+    with _conversation_lock:
+        conversation_id = assistant.conversation_context.create_conversation()
 
+    return {"status": "success", "conversation_id": conversation_id}
 
 @app.get("/api/conversations/{conversation_id}")
 def get_conversation(conversation_id: str):
@@ -227,22 +280,24 @@ def get_conversation(conversation_id: str):
 
 @app.post("/api/conversations/{conversation_id}/activate")
 def activate_conversation(conversation_id: str):
-    try:
-        assistant.conversation_context.switch_conversation(conversation_id)
-    except (KeyError, ValueError):
-        raise HTTPException(
-            status_code=404,
-            detail="Conversation not found.",
-        ) from None
+    with _conversation_lock:
+        try:
+            assistant.conversation_context.switch_conversation(conversation_id)
+        except (KeyError, ValueError):
+            raise HTTPException(
+                status_code=404,
+                detail="Conversation not found.",
+            ) from None
 
     return {"status": "success", "conversation_id": conversation_id}
 
 
 @app.delete("/api/conversations/{conversation_id}")
 def delete_conversation(conversation_id: str):
-    deleted = assistant.conversation_context.delete_conversation(
-        conversation_id
-    )
+    with _conversation_lock:
+        deleted = assistant.conversation_context.delete_conversation(
+            conversation_id
+        )
     if not deleted:
         raise HTTPException(
             status_code=404,

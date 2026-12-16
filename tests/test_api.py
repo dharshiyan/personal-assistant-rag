@@ -363,6 +363,84 @@ class TestPersonalAssistantAPIIntegration(unittest.TestCase):
         self.assertEqual(history_response.status_code, 200)
         self.assertEqual(len(history_response.json()["turns"]), 1)
 
+
+    def test_conversation_chat_targets_requested_conversation(self):
+        conversation_a = self.client.post(
+            "/api/conversations"
+        ).json()["conversation_id"]
+
+        conversation_b = self.client.post(
+            "/api/conversations"
+        ).json()["conversation_id"]
+
+        response_a = {
+            "status": "success",
+            "answer": "Answer belonging to conversation A.",
+        }
+        response_b = {
+            "status": "success",
+            "answer": "Answer belonging to conversation B.",
+        }
+
+        with patch.object(
+            self.test_assistant,
+            "_process_query",
+            side_effect=[response_a, response_b],
+        ):
+            result_a = self.client.post(
+                "/chat",
+                json={
+                    "query": "Message for A",
+                    "conversation_id": conversation_a,
+                },
+            )
+
+            result_b = self.client.post(
+                "/chat",
+                json={
+                    "query": "Message for B",
+                    "conversation_id": conversation_b,
+                },
+            )
+
+        self.assertEqual(result_a.status_code, 200)
+        self.assertEqual(result_b.status_code, 200)
+
+        history_a = self.client.get(
+            f"/api/conversations/{conversation_a}"
+        ).json()["turns"]
+
+        history_b = self.client.get(
+            f"/api/conversations/{conversation_b}"
+        ).json()["turns"]
+
+        self.assertEqual(len(history_a), 1)
+        self.assertEqual(len(history_b), 1)
+
+        self.assertEqual(history_a[0]["query"], "Message for A")
+        self.assertEqual(
+            history_a[0]["answer"],
+            response_a["answer"],
+        )
+
+        self.assertEqual(history_b[0]["query"], "Message for B")
+        self.assertEqual(
+            history_b[0]["answer"],
+            response_b["answer"],
+        )
+
+    def test_chat_with_invalid_conversation_id(self):
+        response = self.client.post(
+            "/chat",
+            json={
+                "query": "Hello",
+                "conversation_id": "invalid-conversation-id",
+            },
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+
     def test_conversation_delete(self):
         create_response = self.client.post(
             "/api/conversations"

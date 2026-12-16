@@ -19,7 +19,7 @@ from app.conversation.reference_resolver import ReferenceResolver
 
 from app.handlers.personal_info_handler import PersonalInfoHandler
 from app.memory.personal_memory import PersonalMemory
-from app.actions.task_store import TaskStore
+
 from app.handlers.action_handler import ActionHandler
 
 class PersonalAssistantPipeline:
@@ -30,12 +30,7 @@ class PersonalAssistantPipeline:
     }
 
     ROUTE_MESSAGES = {
-        # "PERSONAL_RAG": (
-        #     "Personal knowledge retrieval is not implemented yet."
-        # ),
-        # "ACTION_HANDLER": (
-        #     "Action handling is not implemented yet."
-        # ),
+
         "FALLBACK": (
             "I'm not sure how to handle that request. "
             "Could you rephrase it?"
@@ -114,8 +109,8 @@ class PersonalAssistantPipeline:
         )
         # Module 8.2: Action Handler
         self.action_handler = (
-            action_handler 
-            if action_handler is not None 
+            action_handler
+            if action_handler is not None
             else ActionHandler()
         )
 
@@ -266,10 +261,10 @@ class PersonalAssistantPipeline:
                 ),
             })
 
-            
+
 
             return response
-        
+
         # Route 3: System Utility
         if route == "SYSTEM_UTILITY":
 
@@ -286,10 +281,10 @@ class PersonalAssistantPipeline:
             })
 
             return response
-        
+
         if route == "ACTION_HANDLER":
             action_result = self.action_handler.process(user_query)
-        
+
             response.update({
                 "status": action_result["status"],
                 "answer": action_result["answer"],
@@ -303,7 +298,7 @@ class PersonalAssistantPipeline:
                 "action_tasks": action_result["tasks"],
             })
             return response
-        
+
 
         # Route 4: Personal Information Handler
 
